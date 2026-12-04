@@ -10,8 +10,6 @@
  ******************************************************************************/
 package com.github.cameltooling.lsp.internal.diagnostic;
 
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -24,7 +22,6 @@ import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
 import org.eclipse.lsp4j.DidSaveTextDocumentParams;
-import org.eclipse.lsp4j.PublishDiagnosticsParams;
 import org.eclipse.lsp4j.TextDocumentItem;
 
 import com.github.cameltooling.lsp.internal.CamelLanguageServer;
@@ -40,7 +37,6 @@ public class DiagnosticRunner {
 	private CamelKModelineDiagnosticService camelKModelineDiagnosticService;
 	private ConnectedModeDiagnosticService connectedModeDiagnosticService;
 	private YamlDslDiagnosticService yamlDslDiagnosticService;
-	private Map<String, CompletableFuture<Void>> lastTriggeredDiagnostic = new HashMap<String, CompletableFuture<Void>>();
 
 	public DiagnosticRunner(CompletableFuture<CamelCatalog> camelCatalog, CamelLanguageServer camelLanguageServer) {
 		this.camelLanguageServer = camelLanguageServer;
@@ -51,41 +47,36 @@ public class DiagnosticRunner {
 		yamlDslDiagnosticService = new YamlDslDiagnosticService(camelCatalog);
 	}
 
-	public void compute(DidSaveTextDocumentParams params) {
+	public CompletableFuture<Void> compute(DidSaveTextDocumentParams params) {
 		String camelText = retrieveFullText(params);
-		computeDiagnostics(camelText, camelLanguageServer.getTextDocumentService().getOpenedDocument(params.getTextDocument().getUri()));
+		return computeDiagnostics(camelText, camelLanguageServer.getTextDocumentService().getOpenedDocument(params.getTextDocument().getUri()));
 	}
 
-	public void compute(DidChangeTextDocumentParams params) {
+	public CompletableFuture<Void> compute(DidChangeTextDocumentParams params) {
 		String camelText = params.getContentChanges().get(0).getText();
 		
-		computeDiagnostics(camelText, camelLanguageServer.getTextDocumentService().getOpenedDocument(params.getTextDocument().getUri()));
+		return computeDiagnostics(camelText, camelLanguageServer.getTextDocumentService().getOpenedDocument(params.getTextDocument().getUri()));
 	}
 
-	public void compute(DidOpenTextDocumentParams params) {
+	public CompletableFuture<Void> compute(DidOpenTextDocumentParams params) {
 		String camelText = params.getTextDocument().getText();
-		computeDiagnostics(camelText, params.getTextDocument());
+		return computeDiagnostics(camelText, params.getTextDocument());
 	}
 
-	public void computeDiagnostics(String camelText, TextDocumentItem documentItem) {
+	public CompletableFuture<Void> computeDiagnostics(String camelText, TextDocumentItem documentItem) {
 		String uri = documentItem.getUri();
-		CompletableFuture<Void> previousComputation = lastTriggeredDiagnostic.get(uri);
-		if (previousComputation != null) {
-			previousComputation.cancel(true);
-		}
-		CompletableFuture<Void> lastTriggeredComputation = CompletableFuture.runAsync(() -> {
+		DiagnosticPublisher diagnosticPublisher = camelLanguageServer.getTextDocumentService().getDiagnosticPublisher();
+		long computation = diagnosticPublisher.startComputation(uri);
+		return CompletableFuture.runAsync(() -> {
 			Map<CamelEndpointDetails, EndpointValidationResult> endpointErrors = endpointDiagnosticService.computeCamelEndpointErrors(camelText, uri);
-			TextDocumentItem openedDocument = camelLanguageServer.getTextDocumentService().getOpenedDocument(uri);
-			List<Diagnostic> diagnostics = endpointDiagnosticService.converToLSPDiagnostics(camelText, endpointErrors, openedDocument);
+			List<Diagnostic> diagnostics = endpointDiagnosticService.converToLSPDiagnostics(camelText, endpointErrors, documentItem);
 			Map<String, ConfigurationPropertiesValidationResult> configurationPropertiesErrors = configurationPropertiesDiagnosticService.computeCamelConfigurationPropertiesErrors(camelText, uri);
 			diagnostics.addAll(configurationPropertiesDiagnosticService.converToLSPDiagnostics(configurationPropertiesErrors));
 			diagnostics.addAll(camelKModelineDiagnosticService.compute(camelText, documentItem));
 			diagnostics.addAll(connectedModeDiagnosticService.compute(camelText, documentItem));
 			diagnostics.addAll(yamlDslDiagnosticService.compute(camelText, documentItem));
-			camelLanguageServer.getClient().publishDiagnostics(new PublishDiagnosticsParams(uri, diagnostics));
-			lastTriggeredDiagnostic.remove(uri);
+			diagnosticPublisher.publishIfLast(uri, computation, diagnostics);
 		});
-		lastTriggeredDiagnostic.put(uri, lastTriggeredComputation);
 	}
 
 	private String retrieveFullText(DidSaveTextDocumentParams params) {
@@ -97,10 +88,6 @@ public class DiagnosticRunner {
 	}
 
 	public void clear(String uri) {
-		CompletableFuture<Void> previousComputation = lastTriggeredDiagnostic.get(uri);
-		if (previousComputation != null) {
-			previousComputation.cancel(true);
-		}
-		camelLanguageServer.getClient().publishDiagnostics(new PublishDiagnosticsParams(uri, Collections.emptyList()));
+		camelLanguageServer.getTextDocumentService().getDiagnosticPublisher().clear(uri);
 	}
 }

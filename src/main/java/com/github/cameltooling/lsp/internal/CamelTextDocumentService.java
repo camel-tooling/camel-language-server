@@ -88,6 +88,7 @@ import com.github.cameltooling.lsp.internal.completion.VSCodeTasksCompletionProc
 import com.github.cameltooling.lsp.internal.completion.YamlDslLines;
 import com.github.cameltooling.lsp.internal.completion.modeline.CamelKModelineCompletionprocessor;
 import com.github.cameltooling.lsp.internal.definition.DefinitionProcessor;
+import com.github.cameltooling.lsp.internal.diagnostic.DiagnosticPublisher;
 import com.github.cameltooling.lsp.internal.diagnostic.DiagnosticRunner;
 import com.github.cameltooling.lsp.internal.documentsymbol.DocumentSymbolProcessor;
 import com.github.cameltooling.lsp.internal.folding.FoldingRangeProcessor;
@@ -115,9 +116,11 @@ public class CamelTextDocumentService implements TextDocumentService {
 	private CompletableFuture<CamelCatalog> camelCatalog;
 	private CamelLanguageServer camelLanguageServer;
 	private KameletsCatalogManager kameletsCatalogManager = new KameletsCatalogManager(this::getAllOpenedDocuments);
+	private final DiagnosticPublisher diagnosticPublisher;
 
 	public CamelTextDocumentService(CamelLanguageServer camelLanguageServer) {
 		this.camelLanguageServer = camelLanguageServer;
+		diagnosticPublisher = new DiagnosticPublisher(camelLanguageServer);
 		camelCatalog = CompletableFuture.supplyAsync(() -> {
 			DefaultCamelCatalog catalog = new DefaultCamelCatalog(true);
 			registerConfigurationProperties(catalog, RuntimeConfigurationProperties.NONE);
@@ -485,6 +488,10 @@ public class CamelTextDocumentService implements TextDocumentService {
 
 	public TextDocumentItem getOpenedDocument(String uri) {
 		return openedDocuments.get(uri);
+	}
+
+	public DiagnosticPublisher getDiagnosticPublisher() {
+		return diagnosticPublisher;
 	}
 	
 	public Collection<TextDocumentItem> getAllOpenedDocuments() {

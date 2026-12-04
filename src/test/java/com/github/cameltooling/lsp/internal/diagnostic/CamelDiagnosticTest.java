@@ -21,10 +21,14 @@ import static org.awaitility.Awaitility.await;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
+import org.apache.camel.catalog.CamelCatalog;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
+import org.eclipse.lsp4j.DidSaveTextDocumentParams;
 import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
@@ -167,14 +171,58 @@ class CamelDiagnosticTest extends AbstractDiagnosticTest {
 		testDiagnostic("camel-with-endpoint-error", 1, ".xml");
 		
 		camelLanguageServer.getTextDocumentService().getOpenedDocument(DUMMY_URI+".xml").getText();
+		changeText(RouteTextBuilder.createXMLBlueprintRoute("timer:timerName?delay=1000"));
+		
+		await().timeout(AWAIT_TIMEOUT).untilAsserted(() -> assertThat(lastPublishedDiagnostics.getDiagnostics()).isEmpty());
+	}
+
+	@Test
+	void testOutdatedValidationNotPublishedAfterChange() throws Exception {
+		testDiagnostic("camel-with-endpoint-error", 1, ".xml");
+		CompletableFuture<CamelCatalog> catalogOfOutdatedValidation = new CompletableFuture<>();
+		CompletableFuture<Void> outdatedValidation = startValidation(catalogOfOutdatedValidation);
+
+		String fixedText = camelLanguageServer.getTextDocumentService().getOpenedDocument(DUMMY_URI+".xml").getText().replace("delay=p", "delay=1000");
+		changeText(fixedText);
+		await().timeout(AWAIT_TIMEOUT).untilAsserted(() -> assertThat(lastPublishedDiagnostics.getDiagnostics()).isEmpty());
+		finishValidation(outdatedValidation, catalogOfOutdatedValidation);
+
+		assertThat(lastPublishedDiagnostics.getDiagnostics()).isEmpty();
+	}
+
+	@Test
+	void testOutdatedValidationNotPublishedAfterClose() throws Exception {
+		testDiagnostic("camel-with-endpoint-error", 1, ".xml");
+		CompletableFuture<CamelCatalog> catalogOfOutdatedValidation = new CompletableFuture<>();
+		CompletableFuture<Void> outdatedValidation = startValidation(catalogOfOutdatedValidation);
+
+		camelLanguageServer.getTextDocumentService().didClose(new DidCloseTextDocumentParams(new TextDocumentIdentifier(DUMMY_URI+".xml")));
+		assertThat(lastPublishedDiagnostics.getDiagnostics()).isEmpty();
+		finishValidation(outdatedValidation, catalogOfOutdatedValidation);
+
+		assertThat(lastPublishedDiagnostics.getDiagnostics()).isEmpty();
+	}
+
+	private void changeText(String text) {
 		DidChangeTextDocumentParams params = new DidChangeTextDocumentParams();
 		params.setTextDocument(new VersionedTextDocumentIdentifier(DUMMY_URI+".xml", 2));
 		List<TextDocumentContentChangeEvent> contentChanges = new ArrayList<>();
-		contentChanges.add(new TextDocumentContentChangeEvent(RouteTextBuilder.createXMLBlueprintRoute("timer:timerName?delay=1000")));
+		contentChanges.add(new TextDocumentContentChangeEvent(text));
 		params.setContentChanges(contentChanges);
 		camelLanguageServer.getTextDocumentService().didChange(params);
-		
-		await().timeout(AWAIT_TIMEOUT).untilAsserted(() -> assertThat(lastPublishedDiagnostics.getDiagnostics()).isEmpty());
+	}
+
+	/**
+	 * Starts a validation of the current text of the document that waits for the given catalog, as the validations wait
+	 * for the catalog of the server while it loads, so that the validation still runs when the document changes or closes.
+	 */
+	private CompletableFuture<Void> startValidation(CompletableFuture<CamelCatalog> catalog) {
+		return new DiagnosticRunner(catalog, camelLanguageServer).compute(new DidSaveTextDocumentParams(new TextDocumentIdentifier(DUMMY_URI+".xml")));
+	}
+
+	private void finishValidation(CompletableFuture<Void> validation, CompletableFuture<CamelCatalog> catalog) throws Exception {
+		catalog.complete(camelLanguageServer.getTextDocumentService().getCamelCatalog().get());
+		validation.get(AWAIT_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
 	}
 	
 	@Test
