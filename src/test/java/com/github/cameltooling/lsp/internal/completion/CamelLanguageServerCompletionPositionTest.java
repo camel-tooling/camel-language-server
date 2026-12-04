@@ -106,7 +106,7 @@ class CamelLanguageServerCompletionPositionTest extends AbstractCamelLanguageSer
 	private CompletionItem createExpectedBeanCompletionItem(int lineStart, int characterStart, int lineEnd, int characterEnd) {
 		CompletionItem expectedTimerCompletioncompletionItem = new CompletionItem("bean:beanName");
 		expectedTimerCompletioncompletionItem.setDeprecated(false);
-		expectedTimerCompletioncompletionItem.setDocumentation("Invoke methods of Java beans stored in Camel registry.");
+		expectedTimerCompletioncompletionItem.setDocumentation("Invoke a method of a Java bean, looked up by name in the Camel registry or created from a class name.");
 		expectedTimerCompletioncompletionItem.setTextEdit(Either.forLeft(new TextEdit(new Range(new Position(lineStart, characterStart), new Position(lineEnd, characterEnd)), "bean:beanName")));
 		return expectedTimerCompletioncompletionItem;
 	}

@@ -22,7 +22,6 @@ import java.util.List;
 
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticSeverity;
-import org.eclipse.lsp4j.DiagnosticTag;
 import org.junit.jupiter.api.Test;
 
 class YamlDslDiagnosticTest extends AbstractDiagnosticTest {
@@ -181,16 +180,16 @@ class YamlDslDiagnosticTest extends AbstractDiagnosticTest {
 	}
 
 	@Test
-	void testRouteConfigurationAndDeprecatedLanguage() throws Exception {
+	void testRouteConfigurationAndRemovedLanguage() throws Exception {
+		// Camel 4.24 removed the OGNL language, YamlDslDiagnosticCatalogVersionTest checks its deprecation with Camel 4.23
 		testDiagnostic("yaml-dsl-structure-route-configuration", 2, CAMEL_YAML);
 		List<Diagnostic> diagnostics = lastPublishedDiagnostics.getDiagnostics();
 		assertThat(getDiagnosticMessage(diagnostics.get(0))).isEqualTo("Unknown option 'onExceptionn' for 'onException'");
 		checkRange(diagnostics.get(0).getRange(), 10, 8, 10, 20);
-		Diagnostic deprecated = diagnostics.get(1);
-		assertThat(getDiagnosticMessage(deprecated)).isEqualTo("'ognl' is deprecated");
-		assertThat(deprecated.getSeverity()).isEqualTo(DiagnosticSeverity.Hint);
-		assertThat(deprecated.getTags()).containsExactly(DiagnosticTag.Deprecated);
-		checkRange(deprecated.getRange(), 17, 10, 17, 14);
+		Diagnostic removed = diagnostics.get(1);
+		assertThat(getDiagnosticMessage(removed)).isEqualTo("Unknown option 'ognl' for 'setBody'");
+		assertThat(removed.getSeverity()).isEqualTo(DiagnosticSeverity.Warning);
+		checkRange(removed.getRange(), 17, 10, 17, 14);
 	}
 
 	@Test
