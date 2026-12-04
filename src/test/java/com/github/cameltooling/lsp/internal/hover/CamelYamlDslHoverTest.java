@@ -25,7 +25,7 @@ import com.github.cameltooling.lsp.internal.AbstractCursorTest;
 class CamelYamlDslHoverTest extends AbstractCursorTest {
 
 	private static final String CAMEL_YAML = ".camel.yaml";
-	private static final String TIMER_PERIOD_DOCUMENTATION = "Generate periodic events every period";
+	private static final String TIMER_PERIOD_DOCUMENTATION = "The time in milliseconds between two fires";
 
 	@Test
 	void testHoverOnStep() throws Exception {

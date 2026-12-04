@@ -22,15 +22,20 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.eclipse.lsp4j.Diagnostic;
+import org.eclipse.lsp4j.DiagnosticSeverity;
+import org.eclipse.lsp4j.DiagnosticTag;
 import org.junit.jupiter.api.Test;
 
 import com.github.cameltooling.lsp.internal.settings.SettingsManager;
 
 /**
  * The catalog of Camel 4.10 provides no YAML DSL model: the steps are the ones that Camel 4.10 knows, the structure is
- * validated with the model of the bundled catalog and the keys that Camel 4.10 knows.
+ * validated with the model of the bundled catalog and the keys that Camel 4.10 knows. The catalog of Camel 4.23 provides
+ * its own model, which still has the OGNL language that Camel 4.24 removed.
  */
 class YamlDslDiagnosticCatalogVersionTest extends AbstractDiagnosticTest {
+
+	private String camelCatalogVersion = "4.10.8";
 
 	@Test
 	void testStepsOfTheCatalogVersion() throws Exception {
@@ -50,10 +55,23 @@ class YamlDslDiagnosticCatalogVersionTest extends AbstractDiagnosticTest {
 		checkRange(unknownStep.getRange(), 10, 8, 10, 14);
 	}
 
+	@Test
+	void testDeprecatedLanguageOfTheCatalogVersion() throws Exception {
+		// OGNL, the last deprecated language, was removed in Camel 4.24
+		camelCatalogVersion = "4.23.0";
+		testDiagnostic("yaml-dsl-structure-route-configuration", 2, ".camel.yaml");
+		assertThat(lastPublishedDiagnostics.getDiagnostics()).extracting(this::getDiagnosticMessage)
+				.containsExactly("Unknown option 'onExceptionn' for 'onException'", "'ognl' is deprecated");
+		Diagnostic deprecated = lastPublishedDiagnostics.getDiagnostics().get(1);
+		assertThat(deprecated.getSeverity()).isEqualTo(DiagnosticSeverity.Hint);
+		assertThat(deprecated.getTags()).containsExactly(DiagnosticTag.Deprecated);
+		checkRange(deprecated.getRange(), 17, 10, 17, 14);
+	}
+
 	@Override
 	protected Map<Object, Object> getInitializationOptions() {
 		Map<Object, Object> camelInitializationOptions = new HashMap<>();
-		camelInitializationOptions.put(SettingsManager.CAMEL_CATALOG_VERSION, "4.10.8");
+		camelInitializationOptions.put(SettingsManager.CAMEL_CATALOG_VERSION, camelCatalogVersion);
 		Map<Object, Object> initializationOptions = new HashMap<>();
 		initializationOptions.put(SettingsManager.TOP_LEVEL_SETTINGS_ID, camelInitializationOptions);
 		return initializationOptions;
