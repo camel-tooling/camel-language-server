@@ -16,6 +16,8 @@
  */
 package com.github.cameltooling.lsp.internal.hover;
 
+import static com.github.cameltooling.lsp.internal.util.KameletDescriptions.kameletDescription;
+import static com.github.cameltooling.lsp.internal.util.KameletDescriptions.kameletPropertyDescription;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URISyntaxException;
@@ -52,13 +54,13 @@ class KameletHoverTest extends AbstractCamelLanguageServerTest {
 	static Stream<Arguments> testHoverDocumentation() {
 	    return Stream.of(
 	      Arguments.of("Provide Kamelet documentation on kamelet template id",
-	    		  "kamelet:aws-ddb-streams-source", 15, "Receive events from Amazon DynamoDB Streams."),
+	    		  "kamelet:aws-ddb-streams-source", 15, kameletDescription("aws-ddb-streams-source")),
 	      Arguments.of("Provide generic documentation on hover on unknown kamelet",
 	    		  "kamelet:unknown", 8, "kamelet:templateId/routeId"),
 	      Arguments.of("Provide documentation on hover on known kamelet property name",
-	    		  "kamelet:aws-ddb-streams-source?secretKey=", 39, "The secret key obtained from AWS."),
+	    		  "kamelet:aws-ddb-streams-source?secretKey=", 39, kameletPropertyDescription("aws-ddb-streams-source", "secretKey")),
 	      Arguments.of("Provide documentation of the property of the kamelet with the exact name, not of sftp-source",
-	    		  "kamelet:ftp-source?connectionHost=", 22, "The hostname of the FTP server.")
+	    		  "kamelet:ftp-source?connectionHost=", 22, kameletPropertyDescription("ftp-source", "connectionHost"))
 	    );
 	}
 }
