@@ -16,6 +16,8 @@
  */
 package com.github.cameltooling.lsp.internal.completion;
 
+import static com.github.cameltooling.lsp.internal.util.KameletDescriptions.kameletDescription;
+import static com.github.cameltooling.lsp.internal.util.KameletDescriptions.kameletPropertyDescription;
 import static com.github.cameltooling.lsp.internal.util.RouteTextBuilder.createXMLBlueprintRoute;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -116,7 +118,7 @@ class KameletCompletionTest extends AbstractCamelLanguageServerTest {
 						new TextEdit(
 								new Range(new Position(0, 42), new Position(0, 51)),
 								"secretKey=")));
-		completionItem.setDocumentation("The secret key obtained from AWS.");
+		completionItem.setDocumentation(kameletPropertyDescription("aws-ddb-streams-source", "secretKey"));
 		return completionItem;
 	}
 	
@@ -129,7 +131,7 @@ class KameletCompletionTest extends AbstractCamelLanguageServerTest {
 						new TextEdit(
 								new Range(new Position(0, 42), new Position(0, 42)),
 								"table=")));
-		completionItem.setDocumentation("The name of the DynamoDB table.");
+		completionItem.setDocumentation(kameletPropertyDescription("aws-ddb-streams-source", "table"));
 		return completionItem;
 	}
 	
@@ -142,7 +144,7 @@ class KameletCompletionTest extends AbstractCamelLanguageServerTest {
 						new TextEdit(
 								new Range(new Position(0, 42), new Position(0, 42)),
 								"streamIteratorType=FROM_LATEST")));
-		completionItem.setDocumentation("Defines where in the DynamoDB stream to start getting records. There are two enums and the value can be one of FROM_LATEST and FROM_START. Note that using FROM_START can cause a significant delay before the stream has caught up to real-time.");
+		completionItem.setDocumentation(kameletPropertyDescription("aws-ddb-streams-source", "streamIteratorType"));
 		return completionItem;
 	}
 
@@ -153,7 +155,7 @@ class KameletCompletionTest extends AbstractCamelLanguageServerTest {
 						new TextEdit(
 								new Range(new Position(0, 19), new Position(0, 19)),
 								"aws-ddb-streams-source")));
-		completionItem.setDocumentation("Receive events from Amazon DynamoDB Streams.");
+		completionItem.setDocumentation(kameletDescription("aws-ddb-streams-source"));
 		return completionItem;
 	}
 	
@@ -164,7 +166,7 @@ class KameletCompletionTest extends AbstractCamelLanguageServerTest {
 						new TextEdit(
 								new Range(new Position(0, 19), new Position(0, 19)),
 								"aws-kinesis-sink")));
-		completionItem.setDocumentation("Send data to AWS Kinesis.");
+		completionItem.setDocumentation(kameletDescription("aws-kinesis-sink"));
 		return completionItem;
 	}
 		

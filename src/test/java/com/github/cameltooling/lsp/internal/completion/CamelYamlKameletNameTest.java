@@ -16,6 +16,7 @@
  */
 package com.github.cameltooling.lsp.internal.completion;
 
+import static com.github.cameltooling.lsp.internal.util.KameletDescriptions.kameletDescription;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -107,7 +108,7 @@ class CamelYamlKameletNameTest extends AbstractCursorTest {
 		CompletionItem delayAction = findItem(completions, "delay-action");
 		assertThat(delayAction.getTextEdit().getLeft())
 			.isEqualTo(new TextEdit(new Range(new Position(7, 26), new Position(7, 35)), "delay-action"));
-		assertThat(delayAction.getDocumentation().getLeft()).isEqualTo("Delay the processing using a specific amount of time");
+		assertThat(delayAction.getDocumentation().getLeft()).isEqualTo(kameletDescription("delay-action"));
 	}
 
 	@Test
@@ -224,7 +225,7 @@ class CamelYamlKameletNameTest extends AbstractCursorTest {
 				            parameters:
 				              templateId: delay-ac§tion
 				""", CAMEL_YAML))
-			.isEqualTo("Delay the processing using a specific amount of time");
+			.isEqualTo(kameletDescription("delay-action"));
 	}
 
 	@Test
@@ -237,7 +238,7 @@ class CamelYamlKameletNameTest extends AbstractCursorTest {
 				        - kamelet:
 				            name: "log-s§ink"
 				""", CAMEL_YAML))
-			.isEqualTo("A sink that logs all data that it receives, useful for debugging purposes.");
+			.isEqualTo(kameletDescription("log-sink"));
 	}
 
 	@Test
